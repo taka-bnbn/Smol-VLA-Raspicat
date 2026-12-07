@@ -51,6 +51,18 @@ def spin(seconds, feed=True):
         rclpy.spin_once(node, timeout_sec=.01)
         time.sleep(.025)
 
+doctor = subprocess.Popen([sys.executable, "-m", "raspicat_smolvla.ros_check"],
+                          stdout=subprocess.PIPE, text=True)
+try:
+    deadline = time.monotonic() + 8.
+    while doctor.poll() is None and time.monotonic() < deadline:
+        spin(.15)
+    output, _ = doctor.communicate(timeout=1.)
+    assert doctor.returncode == 0 and "16×8 (rgb8)" in output and "0.060 m/s" in output, output
+finally:
+    if doctor.poll() is None:
+        stop(doctor)
+
 with TemporaryDirectory() as root:
     path = Path(root)
     demo = path / "demo"
